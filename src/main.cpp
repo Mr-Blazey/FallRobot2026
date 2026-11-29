@@ -9,6 +9,8 @@ pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
 pros::Motor clawhalf(11);
 
+const int CLAW_OUT_TIME = 500;
+
 // -------------------- IMU -----------------------------------
 
 pros::Imu imu(16);
@@ -67,6 +69,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
 void initialize() {
 	lift.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+	clawhalf.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	chassis.calibrate();
 	controller_menu::start();
 }
@@ -74,6 +77,8 @@ void disabled() {}
 void competition_initialize() {}
 
 void opcontrol() {
+	bool clawSpinningIn = false;
+	std::uint32_t clawOutUntil = 0;
 	while (true) {
 
 		int forward = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
@@ -92,19 +97,21 @@ void opcontrol() {
 			intakeHalf.move(0);
 		}
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
-			clawhalf.move(200);
-		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
-				clawhalf.move(-200);
-		} else {
-				clawhalf.move(0);
-			}
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+			clawSpinningIn = true;
+		}
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+			clawSpinningIn = false;
+			clawOutUntil = pros::millis() + CLAW_OUT_TIME;
 		}
 
-
-
-
-
+		if (clawSpinningIn) {
+			clawhalf.move(-200);
+		} else if (pros::millis() < clawOutUntil) {
+			clawhalf.move(200);
+		} else {
+			clawhalf.brake();
+		}
 
 		// const bool liftUp = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1);
 		// const bool liftDown = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2);
@@ -117,4 +124,4 @@ void opcontrol() {
 
 		pros::delay(20);
 	}
-
+}
