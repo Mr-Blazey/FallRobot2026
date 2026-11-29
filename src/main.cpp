@@ -77,7 +77,6 @@ void disabled() {}
 void competition_initialize() {}
 
 void opcontrol() {
-	bool clawSpinningIn = false;
 	std::uint32_t clawOutUntil = 0;
 	while (true) {
 
@@ -97,15 +96,12 @@ void opcontrol() {
 			intakeHalf.move(0);
 		}
 
-		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-			clawSpinningIn = true;
-		}
 		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
-			clawSpinningIn = false;
 			clawOutUntil = pros::millis() + CLAW_OUT_TIME;
 		}
 
-		if (clawSpinningIn) {
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
+			clawOutUntil = 0;
 			clawhalf.move(-200);
 		} else if (pros::millis() < clawOutUntil) {
 			clawhalf.move(200);
