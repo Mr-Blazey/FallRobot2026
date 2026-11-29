@@ -9,7 +9,7 @@ pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
 pros::Motor clawhalf(11);
 
-const int CLAW_OUT_TIME = 500;
+const int CLAW_OUT_TIME = 300;
 
 // -------------------- IMU -----------------------------------
 
@@ -36,9 +36,15 @@ lemlib::Drivetrain drivetrain(&leftDrive, &rightDrive,
                               11.25,                         // track width (inches)
                               lemlib::Omniwheel::NEW_275, // wheel size
                               450,                        // wheel rpm
-                              2);                         // horizontal drift
+                              8);                         // horizontal drift
 
-lemlib::OdomSensors sensors(nullptr, nullptr, nullptr, nullptr, &imu);
+lemlib::OdomSensors sensors(
+				&vertical_tracking_wheel, // vert tracking wheel 1
+				nullptr, // vert tracking wheel 2
+				nullptr, //horiz tracking wheel 1
+				nullptr, //horiz tracking wheel 2
+				&imu // IMU
+			);
 
 lemlib::ControllerSettings lateral_controller(
 	9,   // kP - Lowered significantly to prevent violent launching

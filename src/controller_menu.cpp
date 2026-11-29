@@ -1,4 +1,5 @@
 #include "controller_menu.hpp"
+#include "autons.hpp"
 #include "robot.hpp"
 #include <atomic>
 #include <cstdio>
@@ -12,8 +13,8 @@ enum Auton {
 	SIDEWALL,
 	SKILLS,
 	ONLY_TOGGLE,
-	PLACEHOLDER_2,
-	PLACEHOLDER_3,
+	PID_LATERAL,
+	PID_ANGULAR,
 	PLACEHOLDER_4
 };
 
@@ -80,8 +81,8 @@ const Button back_button = {8, 8, 88, 42};
 
 
 const Button only_toggle_button = {321, 58, 464, 124};
-const Button placeholder_2_button = {15, 132, 158, 198};
-const Button placeholder_3_button = {168, 132, 311, 198};
+const Button lateral_button = {15, 132, 158, 198};
+const Button angular_button = {168, 132, 311, 198};
 const Button placeholder_4_button = {321, 132, 464, 198};
 
 // ============================================================
@@ -141,11 +142,11 @@ const char* get_auton_name() {
 		case ONLY_TOGGLE:
 			return "ONLY TOGGLE";
 
-		case PLACEHOLDER_2:
-			return "PLACEHOLDER 2";
+		case PID_LATERAL:
+			return "PID LATERAL";
 
-		case PLACEHOLDER_3:
-			return "PLACEHOLDER 3";
+		case PID_ANGULAR:
+			return "PID ANGULAR";
 
 		case PLACEHOLDER_4:
 			return "PLACEHOLDER 4";
@@ -257,6 +258,8 @@ void draw_more_button(const Button& button, Auton auton, const char* text) {
 
 // Read the physical sensors directly so this page also works before the
 // tracking wheel is included in LemLib odometry. Viewing it never zeros them.
+double wheel_start_inches = 0;
+
 void draw_sensor_values() {
 	pros::screen::set_pen(BLACK);
 	pros::screen::fill_rect(12, 68, 470, 195);
@@ -266,7 +269,10 @@ void draw_sensor_values() {
 	if (wheel == PROS_ERR)
 		pros::screen::print(pros::E_TEXT_MEDIUM, 16, 80, "Wheel P%d: check port / connection", wheelPort);
 	else
+	{
 		pros::screen::print(pros::E_TEXT_MEDIUM, 16, 80, "Wheel P%d: %.2f deg", wheelPort, wheel / 100.0);
+		pros::screen::print(pros::E_TEXT_MEDIUM, 16, 112, "Distance: %.2f in", vertical_tracking_wheel.getDistanceTraveled() - wheel_start_inches);
+	}
 
 	const int imuPort = imu.get_port();
 	const auto status = static_cast<unsigned>(imu.get_status());
@@ -284,6 +290,7 @@ void draw_sensor_values() {
 }
 
 void draw_sensor_page() {
+	wheel_start_inches = vertical_tracking_wheel.getDistanceTraveled();
 	pros::screen::set_pen(BLACK);
 	pros::screen::fill_rect(0, 0, 479, 239);
 	draw_button(back_button, GRAY, LIGHT_GRAY);
@@ -307,8 +314,8 @@ void draw_more_gui() {
 	draw_button(sensor_button, GRAY, LIGHT_GRAY);
 	draw_button_text(sensor_button, "SENSOR CHECK");
 	draw_more_button(only_toggle_button, ONLY_TOGGLE, "ONLY TOGGLE");
-	draw_more_button(placeholder_2_button, PLACEHOLDER_2, "PLACEHOLDER 2");
-	draw_more_button(placeholder_3_button, PLACEHOLDER_3, "PLACEHOLDER 3");
+	draw_more_button(lateral_button, PID_LATERAL, "PID LATERAL");
+	draw_more_button(angular_button, PID_ANGULAR, "PID ANGULAR");
 	draw_more_button(placeholder_4_button, PLACEHOLDER_4, "PLACEHOLDER 4");
 	draw_selected_bar();
 	draw_pose();
@@ -390,19 +397,19 @@ void auton_selector_task() {
 				}
 
 
-				else if (inside_button(placeholder_2_button, x, y)) {
+				else if (inside_button(lateral_button, x, y)) {
 
 
-					selected_auton = PLACEHOLDER_2;
+					selected_auton = PID_LATERAL;
 
 					draw_more_gui();
 				}
 
 
-				else if (inside_button(placeholder_3_button, x, y)) {
+				else if (inside_button(angular_button, x, y)) {
 
 
-					selected_auton = PLACEHOLDER_3;
+					selected_auton = PID_ANGULAR;
 
 					draw_more_gui();
 				}
@@ -524,8 +531,8 @@ void autonomous() {
 	case SIDEWALL: break;
 	case SKILLS: break;
 	case ONLY_TOGGLE: break;
-	case PLACEHOLDER_2: break;
-	case PLACEHOLDER_3: break;
+	case PID_LATERAL: pid_lateral_auton(); break;
+	case PID_ANGULAR: pid_angular_auton(); break;
 	case PLACEHOLDER_4: break;
 	}
 }

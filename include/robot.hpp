@@ -9,5 +9,6 @@ extern pros::Motor intakeFull, intakeHalf;
 extern pros::Controller controller;
 extern pros::Imu imu;
 extern pros::Rotation vertical_sensor;
+extern lemlib::TrackingWheel vertical_tracking_wheel;
 extern lemlib::ControllerSettings lateral_controller, angular_controller;
 extern lemlib::Chassis chassis;
