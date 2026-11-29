@@ -1,0 +1,13 @@
+#pragma once
+
+#include "main.h"
+#include "lemlib/api.hpp"
+
+// These devices and settings are defined once in main.cpp and shared with autonomous code.
+extern pros::MotorGroup leftDrive, rightDrive, lift;
+extern pros::Motor intakeFull, intakeHalf;
+extern pros::Controller controller;
+extern pros::Imu imu;
+extern pros::Rotation vertical_sensor;
+extern lemlib::ControllerSettings lateral_controller, angular_controller;
+extern lemlib::Chassis chassis;

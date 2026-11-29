@@ -1,43 +1,42 @@
-#include "main.h"
-#include "lemlib/api.hpp"
+#include "robot.hpp"
+#include "controller_menu.hpp"
 
 // Change these ports to match the robot. A negative port reverses that motor.
 pros::MotorGroup leftDrive({1, 2});
 pros::MotorGroup rightDrive({-3, -4});
-pros::Motor intakeFull(7);
-pros::Motor intakeHalf(8);
-
-
+pros::Motor intakeFull(-9);
+pros::Motor intakeHalf(14);
+pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
+pros::Motor clawhalf(11);
 
 // -------------------- IMU -----------------------------------
 
-
 pros::Imu imu(16);
-
 
 // -------------------------Tracking---------------------------
 pros::Rotation vertical_sensor(4);
 
-
 lemlib::TrackingWheel vertical_tracking_wheel( 
 	&vertical_sensor,
-	lemlib::Omniwheel::NEW_2,0
+	lemlib::Omniwheel::NEW_275,0
 );
-
 
 // -------------------- CONTROLLER ----------------------------
 
+// Driver controls
+//   Left stick up/down drives forward/back. Right stick left/right turns.
+//   Hold R1 to run the intake forward or R2 to reverse. Release both to stop.
+//   Hold L1 to raise the lift or L2 to lower it. Both or neither holds position.
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // Change the track width, wheel size and rpm to match the robot.
 lemlib::Drivetrain drivetrain(&leftDrive, &rightDrive,
-                              12,                         // track width (inches)
-                              lemlib::Omniwheel::NEW_325, // wheel size
+                              11.25,                         // track width (inches)
+                              lemlib::Omniwheel::NEW_275, // wheel size
                               450,                        // wheel rpm
                               2);                         // horizontal drift
 
-
-lemlib::OdomSensors sensors(nullptr, nullptr, nullptr, nullptr, nullptr);
+lemlib::OdomSensors sensors(nullptr, nullptr, nullptr, nullptr, &imu);
 
 lemlib::ControllerSettings lateral_controller(
 	9,   // kP - Lowered significantly to prevent violent launching
@@ -63,22 +62,25 @@ lemlib::ControllerSettings angular_controller(
 	0       // maximum acceleration / slew
 );
 
-
+// Combine the drive motors, straight-line and turning settings, and sensors into the object we drive.
 lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sensors);
 
-void initialize() {}
+void initialize() {
+	lift.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+	chassis.calibrate();
+	controller_menu::start();
+}
 void disabled() {}
 void competition_initialize() {}
-void autonomous() {}
 
 void opcontrol() {
 	while (true) {
-		// Drive: left stick = forward/back, right stick = turn
+
 		int forward = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
 		int turn = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
 		chassis.arcade(forward, turn);
 
-		// Intake: R1 = one way, R2 = the other way
+		
 		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
 			intakeFull.move(200);
 			intakeHalf.move(200);
@@ -90,6 +92,29 @@ void opcontrol() {
 			intakeHalf.move(0);
 		}
 
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
+			clawhalf.move(200);
+		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
+				clawhalf.move(-200);
+		} else {
+				clawhalf.move(0);
+			}
+		}
+
+
+
+
+
+
+		// const bool liftUp = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1);
+		// const bool liftDown = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2);
+
+		// if (liftUp == liftDown) {
+		// 	lift.brake();
+		// } else {
+		// 	lift.move(liftUp ? 80 : -80);
+		// }
+
 		pros::delay(20);
 	}
-}
+
