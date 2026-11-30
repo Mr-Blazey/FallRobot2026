@@ -47,13 +47,13 @@ lemlib::OdomSensors sensors(
 			);
 
 lemlib::ControllerSettings lateral_controller(
-	9,   // kP - Lowered significantly to prevent violent launching
-	0.001,     // kI
-	0,    // kD - Adjusted relative to the new kP
+	10,   // kP 
+	0.,     // kI
+	3,    // kD 
 	3,     // anti-windup
-	1.5,     // small error range (inches)
+	1,     // small error range (inches)
 	100,   // small error timeout (ms)
-	5.5,     // large error range (inches) <-- Increased to give it space to slow down
+	3,     // large error range (inches) 
 	500,   // large error timeout (ms)
 	20	     // maximum acceleration / slew <-- Lowered to smooth out the initial start
 );
@@ -61,11 +61,11 @@ lemlib::ControllerSettings lateral_controller(
 lemlib::ControllerSettings angular_controller(
 	2,      // kP
 	0,      // kI
-	13,     // kD
+	10,     // kD
 	3,      // anti-windup
 	1,      // small error range (degrees)
 	100,    // small error timeout (ms)
-	1,      // large error range (degrees)
+	3,      // large error range (degrees)
 	500,    // large error timeout (ms)
 	0       // maximum acceleration / slew
 );
