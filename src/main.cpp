@@ -8,6 +8,7 @@ pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
 pros::Motor clawhalf(11);
+pros::Distance clawdistance(12);
 
 const int CLAW_OUT_TIME = 300;
 
