@@ -1,6 +1,18 @@
 #include "autons.hpp"
 #include "robot.hpp"
 
+void driverwall_auton() {
+}
+
+
+void skills_auton() {
+}
+
+
+void only_toggle_auton() {
+}
+
+
 void pid_lateral_auton() {
 
 
@@ -25,3 +37,4 @@ void pid_angular_auton() {
     pros::delay(4500);
     chassis.turnToHeading(0,1000);
 }
+

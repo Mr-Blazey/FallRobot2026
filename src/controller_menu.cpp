@@ -527,10 +527,10 @@ void controller_menu::start() {
 void autonomous() {
 	// Add this robot's match routines to the corresponding slots.
 	switch (selected_auton.load()) {
-	case DRIVERWALL: break;
-	case SIDEWALL: break;
-	case SKILLS: break;
-	case ONLY_TOGGLE: break;
+	case DRIVERWALL: driverwall_auton(); break;
+	case SIDEWALL: sidewall(); break;
+	case SKILLS: skills_auton(); break;
+	case ONLY_TOGGLE: only_toggle_auton(); break;
 	case PID_LATERAL: pid_lateral_auton(); break;
 	case PID_ANGULAR: pid_angular_auton(); break;
 	case PLACEHOLDER_4: break;
