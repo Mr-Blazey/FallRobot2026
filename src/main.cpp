@@ -16,7 +16,7 @@ const int CLAW_OUT_TIME = 300;
 pros::Imu imu(16);
 
 // -------------------------Tracking---------------------------
-pros::Rotation vertical_sensor(4);
+pros::Rotation vertical_sensor(10);
 
 lemlib::TrackingWheel vertical_tracking_wheel( 
 	&vertical_sensor,
@@ -83,6 +83,8 @@ void disabled() {}
 void competition_initialize() {}
 
 void opcontrol() {
+	double distStart = vertical_tracking_wheel.getDistanceTraveled();
+	int distLoops = 0;
 	std::uint32_t clawOutUntil = 0;
 	while (true) {
 
@@ -123,6 +125,14 @@ void opcontrol() {
 		// } else {
 		// 	lift.move(liftUp ? 80 : -80);
 		// }
+
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+			distStart = vertical_tracking_wheel.getDistanceTraveled();
+		}
+		if (++distLoops >= 10) {
+			distLoops = 0;
+			controller.print(0, 0, "Dist: %.2f in    ", vertical_tracking_wheel.getDistanceTraveled() - distStart);
+		}
 
 		pros::delay(20);
 	}
