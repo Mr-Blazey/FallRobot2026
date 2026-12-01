@@ -2,8 +2,8 @@
 #include "controller_menu.hpp"
 
 // Change these ports to match the robot. A negative port reverses that motor.
-pros::MotorGroup leftDrive({1, 2});
-pros::MotorGroup rightDrive({-3, -4});
+pros::MotorGroup leftDrive({-1, -11});
+pros::MotorGroup rightDrive({3, 4});
 pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
