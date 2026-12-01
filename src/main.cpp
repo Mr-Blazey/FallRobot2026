@@ -7,11 +7,13 @@ pros::MotorGroup rightDrive({3, 4});
 pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
-pros::Motor clawhalf(2);
+pros::Motor clawhalf(11);
+pros::Distance clawdistance(12);
+pros::Optical optical_sensor(13);
 
 const int CLAW_OUT_TIME = 300;
 
-// -------------------- IMU -----------------------------------
+// -------------------------- IMU -----------------------------------
 
 pros::Imu imu(16);
 
@@ -22,6 +24,20 @@ lemlib::TrackingWheel vertical_tracking_wheel(
 	&vertical_sensor,
 	lemlib::Omniwheel::NEW_275,0
 );
+
+//------------------- AUTO TOGGLE CODE ------------------------
+
+enum class ToggleColor {RED, YELLOW, BLUE, NONE};
+
+ToggleColor read_toggle_color() {
+	if (optical_sensor.get_proximity() < 150) return ToggleColor::NONE;
+
+	double hue = optical_sensor.get_hue();
+	if (hue < 25 || hue > 330) return ToggleColor::RED;
+	if (hue > 35 && hue < 80)  return ToggleColor::YELLOW;
+	if (hue > 180 && hue < 260) return ToggleColor::BLUE;
+	return ToggleColor::NONE;
+}
 
 // -------------------- CONTROLLER ----------------------------
 
@@ -47,13 +63,13 @@ lemlib::OdomSensors sensors(
 			);
 
 lemlib::ControllerSettings lateral_controller(
-	9,   // kP - Lowered significantly to prevent violent launching
-	0.001,     // kI
-	0,    // kD - Adjusted relative to the new kP
+	10,   // kP 
+	0.,     // kI
+	3,    // kD 
 	3,     // anti-windup
-	1.5,     // small error range (inches)
+	1,     // small error range (inches)
 	100,   // small error timeout (ms)
-	5.5,     // large error range (inches) <-- Increased to give it space to slow down
+	3,     // large error range (inches) 
 	500,   // large error timeout (ms)
 	20	     // maximum acceleration / slew <-- Lowered to smooth out the initial start
 );
@@ -61,11 +77,11 @@ lemlib::ControllerSettings lateral_controller(
 lemlib::ControllerSettings angular_controller(
 	2,      // kP
 	0,      // kI
-	13,     // kD
+	10,     // kD
 	3,      // anti-windup
 	1,      // small error range (degrees)
 	100,    // small error timeout (ms)
-	1,      // large error range (degrees)
+	3,      // large error range (degrees)
 	500,    // large error timeout (ms)
 	0       // maximum acceleration / slew
 );
