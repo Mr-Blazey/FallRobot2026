@@ -38,3 +38,18 @@ void pid_angular_auton() {
     chassis.turnToHeading(0,1000);
 }
 
+void sidewall() {
+
+
+	chassis.setPose(0, 0, 0);
+	chassis.turnToHeading(90,1000);
+    chassis.waitUntilDone();
+    pros::delay(4500);
+    chassis.turnToHeading(180,1000);
+    chassis.waitUntilDone();
+    pros::delay(4500);
+    chassis.turnToHeading(270,1000);
+    chassis.waitUntilDone();
+    pros::delay(4500);
+    chassis.turnToHeading(0,1000);
+}
