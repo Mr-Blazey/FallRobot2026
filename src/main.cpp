@@ -1,8 +1,6 @@
 #include "robot.hpp"
 #include "controller_menu.hpp"
 
-//hi hi say 293 if you can see this comment
-
 // Change these ports to match the robot. A negative port reverses that motor.
 pros::MotorGroup leftDrive({-1, -11});
 pros::MotorGroup rightDrive({3, 4});
