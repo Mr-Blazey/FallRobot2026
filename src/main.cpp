@@ -8,6 +8,7 @@ pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
 pros::Motor clawhalf(2);
+pros::MotorGroup toggle({7, 8}); // Mirrored toggle motors on ports 7 and 8.
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(13);
 
@@ -28,6 +29,8 @@ lemlib::TrackingWheel vertical_tracking_wheel(
 //------------------- AUTO TOGGLE CODE ------------------------
 
 enum class ToggleColor {RED, YELLOW, BLUE, NONE};
+
+ToggleColor ourColor = ToggleColor::RED;
 
 ToggleColor read_toggle_color() {
 	if (optical_sensor.get_proximity() < 150) return ToggleColor::NONE;
@@ -92,6 +95,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 void initialize() {
 	lift.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	clawhalf.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+	toggle.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	chassis.calibrate();
 	controller_menu::start();
 }
@@ -102,6 +106,8 @@ void opcontrol() {
 	double distStart = vertical_tracking_wheel.getDistanceTraveled();
 	int distLoops = 0;
 	std::uint32_t clawOutUntil = 0;
+	bool flipping = false;
+	std::uint32_t flipStart = 0;
 	while (true) {
 
 		int forward = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
@@ -109,19 +115,21 @@ void opcontrol() {
 		chassis.arcade(forward, turn);
 
 		
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
 			lift.move(200);
-		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
+		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
 			lift.move(-200);
 		} else {
 			lift.brake();
 		}
 
-		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+
+		//claw controls
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
 			clawOutUntil = pros::millis() + CLAW_OUT_TIME;
 		}
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
 			clawOutUntil = 0;
 			clawhalf.move(-200);
 		} else if (pros::millis() < clawOutUntil) {
@@ -130,14 +138,23 @@ void opcontrol() {
 			clawhalf.brake();
 		}
 
-		// const bool liftUp = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1);
-		// const bool liftDown = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2);
+		ToggleColor color = read_toggle_color();
 
-		// if (liftUp == liftDown) {
-		// 	lift.brake();
-		// } else {
-		// 	lift.move(liftUp ? 80 : -80);
-		// }
+		if (!flipping && color != ToggleColor::NONE && color != ourColor) {
+			flipping = true;
+			flipStart = pros::millis();
+		}
+
+		if (flipping) {
+			if (color == ourColor || pros::millis() - flipStart > 2000) {
+				flipping = false;
+				toggle.brake();
+			} else {
+				toggle.move(127);
+			}
+		} else {
+			toggle.brake();
+		}
 
 		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
 			distStart = vertical_tracking_wheel.getDistanceTraveled();
