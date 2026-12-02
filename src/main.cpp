@@ -7,7 +7,7 @@ pros::MotorGroup rightDrive({3, 4});
 pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
-pros::Motor clawhalf(11);
+pros::Motor clawhalf(2);
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(13);
 
@@ -110,14 +110,11 @@ void opcontrol() {
 
 		
 		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
-			intakeFull.move(200);
-			intakeHalf.move(200);
+			lift.move(200);
 		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
-			intakeFull.move(-200);
-			intakeHalf.move(-200);
+			lift.move(-200);
 		} else {
-			intakeFull.move(0);
-			intakeHalf.move(0);
+			lift.brake();
 		}
 
 		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
