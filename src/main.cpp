@@ -7,12 +7,15 @@ pros::MotorGroup rightDrive({3, 4});
 pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
+pros::Motor liftMotor5(5);
+pros::Motor liftMotor6(-6);
 pros::Motor clawhalf(2);
 pros::MotorGroup toggle({7, 8}); // Mirrored toggle motors on ports 7 and 8.
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(13);
 
 const int CLAW_OUT_TIME = 300;
+const double LIFT_TOP = 2451;
 
 // -------------------------- IMU -----------------------------------
 
@@ -46,8 +49,7 @@ ToggleColor read_toggle_color() {
 
 // Driver controls
 //   Left stick up/down drives forward/back. Right stick left/right turns.
-//   Hold R1 to run the intake forward or R2 to reverse. Release both to stop.
-//   Hold L1 to raise the lift or L2 to lower it. Both or neither holds position.
+//   Hold R1 to raise the lift or R2 to lower it. L1 spins the claw in, L2 spins it out.
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // Change the track width, wheel size and rpm to match the robot.
@@ -94,6 +96,7 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 
 void initialize() {
 	lift.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+	lift.tare_position_all();
 	clawhalf.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	toggle.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	chassis.calibrate();
@@ -115,9 +118,19 @@ void opcontrol() {
 		chassis.arcade(forward, turn);
 
 		
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
-			lift.move(200);
-		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
+			lift.tare_position_all();
+		}
+
+		double lift5Pos = liftMotor5.get_position();
+		double lift6Pos = liftMotor6.get_position();
+		bool lift5AtTop = LIFT_TOP != 0 && (LIFT_TOP > 0 ? lift5Pos >= LIFT_TOP : lift5Pos <= LIFT_TOP);
+		bool lift6AtTop = LIFT_TOP != 0 && (LIFT_TOP > 0 ? lift6Pos >= LIFT_TOP : lift6Pos <= LIFT_TOP);
+
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
+			if (lift5AtTop) liftMotor5.brake(); else liftMotor5.move(200);
+			if (lift6AtTop) liftMotor6.brake(); else liftMotor6.move(200);
+		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
 			lift.move(-200);
 		} else {
 			lift.brake();
@@ -125,11 +138,11 @@ void opcontrol() {
 
 
 		//claw controls
-		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
 			clawOutUntil = pros::millis() + CLAW_OUT_TIME;
 		}
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
 			clawOutUntil = 0;
 			clawhalf.move(-200);
 		} else if (pros::millis() < clawOutUntil) {
@@ -162,6 +175,9 @@ void opcontrol() {
 		if (++distLoops >= 10) {
 			distLoops = 0;
 			controller.print(0, 0, "Dist: %.2f in    ", vertical_tracking_wheel.getDistanceTraveled() - distStart);
+		}
+		if (distLoops == 5) {
+			controller.print(2, 0, "Lift %.0f %.0f      ", lift5Pos, lift6Pos);
 		}
 
 		pros::delay(20);
