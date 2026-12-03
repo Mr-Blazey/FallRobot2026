@@ -106,8 +106,9 @@ void disabled() {}
 void competition_initialize() {}
 
 void opcontrol() {
-	double distStart = vertical_tracking_wheel.getDistanceTraveled();
-	int distLoops = 0;
+	int screenLoops = 0;
+	bool liftHomed = false;
+	controller.clear();
 	std::uint32_t clawOutUntil = 0;
 	bool flipping = false;
 	std::uint32_t flipStart = 0;
@@ -120,6 +121,7 @@ void opcontrol() {
 		
 		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
 			lift.tare_position_all();
+			liftHomed = true;
 		}
 
 		double lift5Pos = liftMotor5.get_position();
@@ -169,15 +171,9 @@ void opcontrol() {
 			toggle.brake();
 		}
 
-		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-			distStart = vertical_tracking_wheel.getDistanceTraveled();
-		}
-		if (++distLoops >= 10) {
-			distLoops = 0;
-			controller.print(0, 0, "Dist: %.2f in    ", vertical_tracking_wheel.getDistanceTraveled() - distStart);
-		}
-		if (distLoops == 5) {
-			controller.print(2, 0, "Lift %.0f %.0f      ", lift5Pos, lift6Pos);
+		if (++screenLoops >= 10) {
+			screenLoops = 0;
+			controller.print(2, 0, "%4.0f %4.0f  %s", lift5Pos, lift6Pos, liftHomed ? " HOMED" : "NOHOME");
 		}
 
 		pros::delay(20);
