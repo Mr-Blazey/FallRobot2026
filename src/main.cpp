@@ -10,7 +10,7 @@ pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
 pros::Motor liftMotor5(5);
 pros::Motor liftMotor6(-6);
 pros::Motor clawhalf(2);
-pros::MotorGroup toggle({7, -8}); // Mirrored toggle motors on ports 7 and 8.
+pros::MotorGroup toggle({7, -15}); // Mirrored toggle motors on ports 7 and 15.
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(13);
 
