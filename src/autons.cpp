@@ -1,17 +1,57 @@
 #include "autons.hpp"
 #include "robot.hpp"
+#include <algorithm>
 
-void pid_lateral_auton() {
 
 
-	chassis.setPose(0, 0, 0);
-	chassis.moveToPoint(0,48,5000);
-
+double heading_error(double target) {
+	double error = target - chassis.getPose().theta;
+	while (error > 180) error -= 360;
+	while (error < -180) error += 360;
+	return error;
 }
 
+void angular_test_turn(int target) {
+	double overshoot = 0;
+	const std::uint32_t startTime = pros::millis();
+
+	chassis.turnToHeading(target, 1000);
+	while (chassis.isInMotion()) {
+		overshoot = std::max(overshoot, -heading_error(target));
+		pros::delay(10);
+	}
+	const double seconds = (pros::millis() - startTime) / 1000.0;
+
+	for (int i = 0; i < 30; i++) {
+		overshoot = std::max(overshoot, -heading_error(target));
+		pros::delay(10);
+	}
+
+	controller.print(2, 0, "%d e%.1f o%.1f %.1fs  ", target, heading_error(target), overshoot, seconds);
+}
+
+void approach_cup(int stop_mm, int timeout_ms) {
+	const std::uint32_t start = pros::millis();
+
+	while (pros::millis() - start < timeout_ms) {
+		int mm = clawdistance.get_distance();
+		if (mm <= stop_mm) break;
+
+		int power = (mm - stop_mm) / 3;
+		power = std::clamp(power, 20, 80);
+
+		leftDrive.move(power);
+		rightDrive.move(power);
+		pros::delay(10);
+	}
+
+	leftDrive.brake();
+	rightDrive.brake();
+}
 
 void pid_angular_auton() {
-
+	leftDrive.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+	rightDrive.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 
 	chassis.setPose(0, 0, 0);
 	angular_test_turn(90);
@@ -52,4 +92,26 @@ void pid_lateral_auton() {
 
 	leftDrive.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 	rightDrive.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
+}
+void driverwall_auton() {
+}
+
+void skills_auton() {
+}
+
+void only_toggle_auton() {
+}
+
+void sidewall() {
+	chassis.setPose(0, 0, 0);
+	chassis.turnToHeading(90,1000);
+	chassis.waitUntilDone();
+	pros::delay(4500);
+	chassis.turnToHeading(180,1000);
+	chassis.waitUntilDone();
+	pros::delay(4500);
+	chassis.turnToHeading(270,1000);
+	chassis.waitUntilDone();
+	pros::delay(4500);
+	chassis.turnToHeading(0,1000);
 }
