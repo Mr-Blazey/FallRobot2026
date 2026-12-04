@@ -14,15 +14,16 @@ pros::MotorGroup toggle({7, -8}); // Mirrored toggle motors on ports 7 and 8.
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(13);
 
+
 const int CLAW_OUT_TIME = 300;
 const double LIFT_TOP = 2451;
 
 // -------------------------- IMU -----------------------------------
 
-pros::Imu imu(16);
+pros::Imu imu(18);
 
 // -------------------------Tracking---------------------------
-pros::Rotation vertical_sensor(10);
+pros::Rotation vertical_sensor(8);
 
 lemlib::TrackingWheel vertical_tracking_wheel( 
 	&vertical_sensor,
