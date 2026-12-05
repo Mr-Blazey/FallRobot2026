@@ -125,22 +125,44 @@ void driverwall_auton() {
 void skills_auton() {
 }
 
+// Runs the lift up for a set time (stops early if it reaches the top).
+void lift_up_for(int time_ms) {
+	const std::uint32_t endTime = pros::millis() + time_ms;
+	while (pros::millis() < endTime && lift.get_position() < LIFT_TOP) {
+		lift.move(127);
+		pros::delay(10);
+	}
+	lift.brake();
+}
+
 void only_toggle_auton() {
-	const double FORWARD_INCHES = 6; // How far to drive out from the wall.
-	const double LIFT_HALF = LIFT_TOP / 2;
+	const double FORWARD_INCHES = 5;     // How far to drive out from the wall.
+	const double FINAL_FORWARD_INCHES = 3; // Small drive forward at the end.
+	const double WALL_Y = -2;            // Aim a little past the start so it backs into the wall.
 
 	chassis.setPose(0, 0, 0);
 
-	move_lift(LIFT_HALF);
+	// 1. Lift up for 2 seconds.
+	lift_up_for(2000);
 
+	// 2. Drive forward 5 inches.
 	chassis.moveToPoint(0, FORWARD_INCHES, 1500);
+	chassis.waitUntilDone();
+
+	// 3. Lift all the way down.
 	lift_down();
+
+	// 4. Drive backwards into the wall (times out against the wall).
+	chassis.moveToPoint(0, WALL_Y, 1500, {.forwards = false});
 	chassis.waitUntilDone();
 
-	chassis.moveToPoint(0, 0, 1500, {.forwards = false});
-	chassis.waitUntilDone();
+	// 5. Lift up for 2 seconds.
+	lift_up_for(2000);
 
-	move_lift(LIFT_HALF);
+	// 6. Drive forward a bit.
+	chassis.setPose(0, 0, 0); // Reset against the wall.
+	chassis.moveToPoint(0, FINAL_FORWARD_INCHES, 1000);
+	chassis.waitUntilDone();
 }
 
 void sidewall() {
