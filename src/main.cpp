@@ -166,7 +166,7 @@ void opcontrol() {
 				flipping = false;
 				toggle.brake();
 			} else {
-				toggle.move(127);
+				toggle.move(-127);
 			}
 		} else {
 			toggle.brake();
