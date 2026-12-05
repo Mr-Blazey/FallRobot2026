@@ -7,16 +7,13 @@ pros::MotorGroup rightDrive({10, 4});
 pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
-pros::Motor liftMotor5(5);
-pros::Motor liftMotor6(-6);
 pros::Motor clawhalf(2);
 pros::MotorGroup toggle({7, -9}); // Mirrored toggle motors on ports 7 and 15.
 pros::Distance clawdistance(12);
-pros::Optical optical_sensor(13);
+pros::Optical optical_sensor(3);
 
 
 const int CLAW_OUT_TIME = 300;
-const double LIFT_TOP = 2451;
 
 // -------------------------- IMU -----------------------------------
 
@@ -32,8 +29,7 @@ lemlib::TrackingWheel vertical_tracking_wheel(
 
 //------------------- AUTO TOGGLE CODE ------------------------
 
-enum class ToggleColor {RED, YELLOW, BLUE, NONE};
-
+// Picked on the brain screen before each match (tap the RED/BLUE button).
 ToggleColor ourColor = ToggleColor::RED;
 
 ToggleColor read_toggle_color() {
@@ -100,6 +96,7 @@ void initialize() {
 	lift.tare_position_all();
 	clawhalf.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	toggle.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
+	optical_sensor.set_led_pwm(100);
 	chassis.calibrate();
 	controller_menu::start();
 }
@@ -125,14 +122,11 @@ void opcontrol() {
 			liftHomed = true;
 		}
 
-		double lift5Pos = liftMotor5.get_position();
-		double lift6Pos = liftMotor6.get_position();
-		bool lift5AtTop = LIFT_TOP != 0 && (LIFT_TOP > 0 ? lift5Pos >= LIFT_TOP : lift5Pos <= LIFT_TOP);
-		bool lift6AtTop = LIFT_TOP != 0 && (LIFT_TOP > 0 ? lift6Pos >= LIFT_TOP : lift6Pos <= LIFT_TOP);
+		double liftPos = lift.get_position();
+		bool liftAtTop = LIFT_TOP != 0 && (LIFT_TOP > 0 ? liftPos >= LIFT_TOP : liftPos <= LIFT_TOP);
 
 		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1)) {
-			if (lift5AtTop) liftMotor5.brake(); else liftMotor5.move(200);
-			if (lift6AtTop) liftMotor6.brake(); else liftMotor6.move(200);
+			if (liftAtTop) lift.brake(); else lift.move(200);
 		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
 			lift.move(-200);
 		} else {
@@ -180,7 +174,7 @@ void opcontrol() {
 
 		if (++screenLoops >= 10) {
 			screenLoops = 0;
-			controller.print(2, 0, "%4.0f %4.0f  %s", lift5Pos, lift6Pos, liftHomed ? " HOMED" : "NOHOME");
+			controller.print(2, 0, "%4.0f  %s", liftPos, liftHomed ? " HOMED" : "NOHOME");
 		}
 
 		pros::delay(20);

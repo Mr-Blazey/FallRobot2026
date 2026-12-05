@@ -78,6 +78,7 @@ const Button skills_button = {20, 158, 225, 198};
 const Button more_button = {255, 158, 460, 198};
 const Button sensor_button = {15, 58, 311, 124};
 const Button back_button = {8, 8, 88, 42};
+const Button team_color_button = {8, 8, 92, 42};
 
 const Button only_toggle_button = {321, 58, 464, 124};
 const Button lateral_button = {15, 132, 158, 198};
@@ -175,7 +176,7 @@ void draw_selected_bar() {
 	pros::screen::set_pen(GRAY);
 	pros::screen::fill_rect(15, 224, 465, 239);
 	pros::screen::set_pen(WHITE);
-	pros::screen::print(pros::E_TEXT_SMALL, 25, 229, "SELECTED: %s", get_auton_name());
+	pros::screen::print(pros::E_TEXT_SMALL, 25, 229, "SELECTED: %s   TEAM: %s", get_auton_name(), ourColor == ToggleColor::BLUE ? "BLUE" : "RED");
 }
 
 
@@ -184,7 +185,7 @@ void draw_pose() {
 	lemlib::Pose pose = chassis.getPose();
 
 	char text[96];
-	std::snprintf(text, sizeof(text), "X: %.2f, Y: %.2f, Heading: %.2f, Lift: --", pose.x, pose.y, pose.theta);
+	std::snprintf(text, sizeof(text), "X: %.2f, Y: %.2f, Heading: %.2f, Lift: %.0f", pose.x, pose.y, pose.theta, lift.get_position());
 	pros::screen::set_pen(GRAY);
 	pros::screen::fill_rect(15, 204, 465, 220);
 	pros::screen::set_pen(WHITE);
@@ -209,6 +210,10 @@ void draw_auton_gui() {
 	print_centered(pros::E_TEXT_LARGE, 20, 240, 8, "AUTON SELECTOR");
 
 	draw_battery();
+
+	const bool blue = ourColor == ToggleColor::BLUE;
+	draw_button(team_color_button, blue ? BLUE : RED, WHITE);
+	draw_button_text(team_color_button, blue ? "BLUE" : "RED");
 
 	draw_button(driverwall_button, selected_auton == DRIVERWALL ? RED : RED_DARK, RED);
 	draw_button_text(driverwall_button, "DRIVER WALL");
@@ -425,7 +430,13 @@ void auton_selector_task() {
 
 			else {
 
-				if (inside_button(driverwall_button, x, y)) {
+				if (inside_button(team_color_button, x, y)) {
+
+					ourColor = ourColor == ToggleColor::BLUE ? ToggleColor::RED : ToggleColor::BLUE;
+					draw_auton_gui();
+				}
+
+				else if (inside_button(driverwall_button, x, y)) {
 
 					selected_auton = DRIVERWALL;
 					draw_auton_gui();

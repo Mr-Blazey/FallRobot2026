@@ -49,21 +49,30 @@ void approach_cup(int stop_mm, int timeout_ms) {
 	rightDrive.brake();
 }
 
-void move_lift(int target, int timeout_ms) {
+void move_lift(double target, int timeout_ms) {
+	target = std::clamp(target, 0.0, LIFT_TOP);
 	const std::uint32_t start = pros::millis();
 
 	while (pros::millis() - start < timeout_ms) {
-		int pos = lift.get_position();
-		if (std::abs(pos - target) < 10) break;
+		double error = target - lift.get_position();
+		if (std::abs(error) < 10) break;
 
-		int power = (target - pos) / 3;
-		power = std::clamp(power, -127, 127);
+		int power = std::clamp(static_cast<int>(error / 3), -127, 127);
+		if (std::abs(power) < 25) power = error > 0 ? 25 : -25;
 
 		lift.move(power);
 		pros::delay(10);
 	}
 
 	lift.brake();
+}
+
+void lift_up(int timeout_ms) {
+	move_lift(LIFT_TOP, timeout_ms);
+}
+
+void lift_down(int timeout_ms) {
+	move_lift(0, timeout_ms);
 }
 
 void pid_angular_auton() {
