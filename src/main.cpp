@@ -157,16 +157,16 @@ void opcontrol() {
 
 		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
 			flipping = false;
-			toggle.move(127);
+			toggle.move(-127);
 		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)) {
 			flipping = false;
-			toggle.move(-127);
+			toggle.move(127);
 		} else if (flipping) {
 			if (color == ourColor || pros::millis() - flipStart > 2000) {
 				flipping = false;
 				toggle.brake();
 			} else {
-				toggle.move(-127);
+				toggle.move(127);
 			}
 		} else {
 			toggle.brake();
