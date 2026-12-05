@@ -7,14 +7,13 @@ pros::MotorGroup rightDrive({10, 4});
 pros::Motor intakeFull(-9);
 pros::Motor intakeHalf(14);
 pros::MotorGroup lift({5, -6}); // Mirrored lift motors on ports 5 and 6.
-pros::Motor clawhalf(2);
+pros::adi::DigitalOut clawPiston('A'); // Claw piston solenoid. Change 'A' to its real 3-wire port.
 pros::MotorGroup toggle({7, -9}); // Mirrored toggle motors on ports 7 and 15.
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(3);
 pros::Optical optical_sensor2(13); // Second color sensor. Change 13 to its real port.
 
 
-const int CLAW_OUT_TIME = 300;
 
 // -------------------------- IMU -----------------------------------
 
@@ -54,7 +53,7 @@ ToggleColor read_toggle_color() {
 
 // Driver controls
 //   Left stick up/down drives forward/back. Right stick left/right turns.
-//   Hold R1 to raise the lift or R2 to lower it. L1 spins the claw in, L2 spins it out.
+//   Hold R1 to raise the lift or R2 to lower it. B opens/closes the claw. L1/L2 spin the toggle.
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // Change the track width, wheel size and rpm to match the robot.
@@ -102,7 +101,6 @@ lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sens
 void initialize() {
 	lift.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	lift.tare_position_all();
-	clawhalf.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	toggle.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	optical_sensor.set_led_pwm(100);
 	optical_sensor2.set_led_pwm(100);
@@ -116,7 +114,7 @@ void opcontrol() {
 	int screenLoops = 0;
 	bool liftHomed = false;
 	controller.clear();
-	std::uint32_t clawOutUntil = 0;
+	bool clawClosed = false;
 	bool flipping = false;
 	std::uint32_t flipStart = 0;
 	while (true) {
@@ -143,18 +141,10 @@ void opcontrol() {
 		}
 
 
-		//claw controls
-		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
-			clawOutUntil = pros::millis() + CLAW_OUT_TIME;
-		}
-
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
-			clawOutUntil = 0;
-			clawhalf.move(-200);
-		} else if (pros::millis() < clawOutUntil) {
-			clawhalf.move(200);
-		} else {
-			clawhalf.brake();
+		//claw controls: B flips the piston each press
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
+			clawClosed = !clawClosed;
+			clawPiston.set_value(clawClosed);
 		}
 
 		ToggleColor color = read_toggle_color();
@@ -164,10 +154,10 @@ void opcontrol() {
 			flipStart = pros::millis();
 		}
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
 			flipping = false;
 			toggle.move(-127);
-		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)) {
+		} else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
 			flipping = false;
 			toggle.move(127);
 		} else if (flipping) {
