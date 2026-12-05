@@ -11,6 +11,7 @@ pros::Motor clawhalf(2);
 pros::MotorGroup toggle({7, -9}); // Mirrored toggle motors on ports 7 and 15.
 pros::Distance clawdistance(12);
 pros::Optical optical_sensor(3);
+pros::Optical optical_sensor2(13); // Second color sensor. Change 13 to its real port.
 
 
 const int CLAW_OUT_TIME = 300;
@@ -32,14 +33,21 @@ lemlib::TrackingWheel vertical_tracking_wheel(
 // Picked on the brain screen before each match (tap the RED/BLUE button).
 ToggleColor ourColor = ToggleColor::RED;
 
-ToggleColor read_toggle_color() {
-	if (optical_sensor.get_proximity() < 150) return ToggleColor::NONE;
+ToggleColor read_color(pros::Optical& sensor) {
+	if (sensor.get_proximity() < 150) return ToggleColor::NONE;
 
-	double hue = optical_sensor.get_hue();
+	double hue = sensor.get_hue();
 	if (hue < 25 || hue > 330) return ToggleColor::RED;
 	if (hue > 35 && hue < 80)  return ToggleColor::YELLOW;
 	if (hue > 180 && hue < 260) return ToggleColor::BLUE;
 	return ToggleColor::NONE;
+}
+
+// Uses the first sensor that sees something; if it sees nothing, checks the second one.
+ToggleColor read_toggle_color() {
+	ToggleColor color = read_color(optical_sensor);
+	if (color != ToggleColor::NONE) return color;
+	return read_color(optical_sensor2);
 }
 
 // -------------------- CONTROLLER ----------------------------
@@ -97,6 +105,7 @@ void initialize() {
 	clawhalf.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	toggle.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	optical_sensor.set_led_pwm(100);
+	optical_sensor2.set_led_pwm(100);
 	chassis.calibrate();
 	controller_menu::start();
 }

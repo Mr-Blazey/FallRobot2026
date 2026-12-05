@@ -126,7 +126,21 @@ void skills_auton() {
 }
 
 void only_toggle_auton() {
-	chassis.setPose(0,0,0);
+	const double FORWARD_INCHES = 6; // How far to drive out from the wall.
+	const double LIFT_HALF = LIFT_TOP / 2;
+
+	chassis.setPose(0, 0, 0);
+
+	move_lift(LIFT_HALF);
+
+	chassis.moveToPoint(0, FORWARD_INCHES, 1500);
+	lift_down();
+	chassis.waitUntilDone();
+
+	chassis.moveToPoint(0, 0, 1500, {.forwards = false});
+	chassis.waitUntilDone();
+
+	move_lift(LIFT_HALF);
 }
 
 void sidewall() {
