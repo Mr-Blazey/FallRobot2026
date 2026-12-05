@@ -13,3 +13,4 @@ extern lemlib::TrackingWheel vertical_tracking_wheel;
 extern lemlib::ControllerSettings lateral_controller, angular_controller;
 extern lemlib::Chassis chassis;
 extern pros::Distance clawdistance;
+extern pros::MotorGroup toggle;

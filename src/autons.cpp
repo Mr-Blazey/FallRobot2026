@@ -49,6 +49,23 @@ void approach_cup(int stop_mm, int timeout_ms) {
 	rightDrive.brake();
 }
 
+void move_lift(int target, int timeout_ms) {
+	const std::uint32_t start = pros::millis();
+
+	while (pros::millis() - start < timeout_ms) {
+		int pos = lift.get_position();
+		if (std::abs(pos - target) < 10) break;
+
+		int power = (target - pos) / 3;
+		power = std::clamp(power, -127, 127);
+
+		lift.move(power);
+		pros::delay(10);
+	}
+
+	lift.brake();
+}
+
 void pid_angular_auton() {
 	leftDrive.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
 	rightDrive.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD);
@@ -100,6 +117,7 @@ void skills_auton() {
 }
 
 void only_toggle_auton() {
+	chassis.setPose(0,0,0);
 }
 
 void sidewall() {
