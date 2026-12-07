@@ -13,7 +13,7 @@ extern lemlib::TrackingWheel vertical_tracking_wheel;
 extern lemlib::ControllerSettings lateral_controller, angular_controller;
 extern lemlib::Chassis chassis;
 extern pros::Distance clawdistance;
-
+extern pros::adi::DigitalOut clawPiston;
 inline constexpr double LIFT_TOP = 2451;
 
 enum class ToggleColor {RED, YELLOW, BLUE, NONE};

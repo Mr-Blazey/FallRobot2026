@@ -20,7 +20,7 @@ pros::Optical optical_sensor2(13); // Second color sensor. Change 13 to its real
 pros::Imu imu(18);
 
 // -------------------------Tracking---------------------------
-pros::Rotation vertical_sensor(8);
+pros::Rotation vertical_sensor(-8); // Reversed so forward reads positive.
 
 lemlib::TrackingWheel vertical_tracking_wheel( 
 	&vertical_sensor,

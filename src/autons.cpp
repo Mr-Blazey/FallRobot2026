@@ -123,7 +123,12 @@ void driverwall_auton() {
 }
 
 void skills_auton() {
+	chassis.setPose(0, 0, 0);
+
+	chassis.moveToPoint(0, 80, 5000);
+	chassis.waitUntilDone();
 }
+
 
 // Runs the lift up for a set time (stops early if it reaches the top).
 void lift_up_for(int time_ms) {
@@ -136,45 +141,78 @@ void lift_up_for(int time_ms) {
 }
 
 void only_toggle_auton() {
-	const double FORWARD_INCHES = 5;     // How far to drive out from the wall.
-	const double FINAL_FORWARD_INCHES = 3; // Small drive forward at the end.
-	const double WALL_Y = -2;            // Aim a little past the start so it backs into the wall.
 
 	chassis.setPose(0, 0, 0);
 
 	// 1. Lift up for 2 seconds.
-	lift_up_for(2000);
+	lift_up_for(350);
 
 	// 2. Drive forward 5 inches.
-	chassis.moveToPoint(0, FORWARD_INCHES, 1500);
+	chassis.moveToPoint(0, 8, 900);
 	chassis.waitUntilDone();
 
 	// 3. Lift all the way down.
 	lift_down();
 
 	// 4. Drive backwards into the wall (times out against the wall).
-	chassis.moveToPoint(0, WALL_Y, 1500, {.forwards = false});
+	chassis.moveToPoint(0, -2, 1300, {.forwards = false});
 	chassis.waitUntilDone();
 
-	// 5. Lift up for 2 seconds.
-	lift_up_for(2000);
+	// 5. Lift up for half a second
+	lift_up_for(350);
 
 	// 6. Drive forward a bit.
 	chassis.setPose(0, 0, 0); // Reset against the wall.
-	chassis.moveToPoint(0, FINAL_FORWARD_INCHES, 1000);
+	chassis.moveToPoint(0, 5, 1000);
 	chassis.waitUntilDone();
 }
 
 void sidewall() {
+	const double GOAL_DISTANCE = 18; // How far to drive to the goal after turning.
+
 	chassis.setPose(0, 0, 0);
-	chassis.turnToHeading(90,1000);
+
+	// 1. Lift up for a moment.
+	lift_up_for(350);
+
+	// 2. Drive forward.
+	chassis.moveToPoint(0, 8, 600);
 	chassis.waitUntilDone();
-	pros::delay(4500);
-	chassis.turnToHeading(180,1000);
+
+	// 3. Lift all the way down.
+	lift_down();
+
+	// 4. Drive backwards into the wall (times out against the wall).
+	chassis.moveToPoint(0, -2, 1300, {.forwards = false});
 	chassis.waitUntilDone();
-	pros::delay(4500);
-	chassis.turnToHeading(270,1000);
+
+	// 5. Lift up for a moment.
+	lift_up_for(350);
+
+	// 6. Drive forward a bit (end of the toggle part).
+	chassis.setPose(0, 0, 0); // Reset against the wall.
+	chassis.moveToPoint(0, 5, 1000);
 	chassis.waitUntilDone();
-	pros::delay(4500);
-	chassis.turnToHeading(0,1000);
+
+	// 7. Drive forward 12 more inches.
+	chassis.moveToPoint(0, 14.5, 1500);
+	chassis.waitUntilDone();
+
+	// 8. Turn 90 degrees to the left.
+	chassis.turnToHeading(270, 1000);
+	chassis.waitUntilDone();
+
+	// 9. Drive to the goal. Slower top speed so it doesn't overshoot, and
+	// minSpeed makes it stop once it reaches the goal instead of backing up to correct.
+	chassis.moveToPoint(-GOAL_DISTANCE, 14.5, 2000, {.maxSpeed = 40, .minSpeed = 1});
+	chassis.waitUntilDone();
+	leftDrive.brake();
+	rightDrive.brake();
+
+	// 10. Lift all the way down.
+	lift_down();
+
+	// 11. Open the claw to drop the preload.
+	clawPiston.set_value(true);
+	pros::delay(300); // Give the piston time to open before the auton ends.
 }
