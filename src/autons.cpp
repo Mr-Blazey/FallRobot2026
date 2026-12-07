@@ -52,13 +52,22 @@ void approach_cup(int stop_mm, int timeout_ms) {
 void move_lift(double target, int timeout_ms) {
 	target = std::clamp(target, 0.0, LIFT_TOP);
 	const std::uint32_t start = pros::millis();
+	int stalledTime = 0;
 
 	while (pros::millis() - start < timeout_ms) {
 		double error = target - lift.get_position();
-		if (std::abs(error) < 10) break;
+		if (std::abs(error) < 30) break; // Close enough.
+
+		// Done if the lift has stopped moving (e.g. sitting on its hard stop).
+		if (pros::millis() - start > 150 && std::abs(lift.get_actual_velocity()) < 5) {
+			stalledTime += 10;
+			if (stalledTime >= 80) break;
+		} else {
+			stalledTime = 0;
+		}
 
 		int power = std::clamp(static_cast<int>(error / 3), -127, 127);
-		if (std::abs(power) < 25) power = error > 0 ? 25 : -25;
+		if (std::abs(power) < 40) power = error > 0 ? 40 : -40;
 
 		lift.move(power);
 		pros::delay(10);
@@ -71,8 +80,27 @@ void lift_up(int timeout_ms) {
 	move_lift(LIFT_TOP, timeout_ms);
 }
 
+// Drops the lift at full power. The bottom is a hard stop, so it doesn't need to slow down.
+// Finishes as soon as it reaches the bottom or stops moving.
 void lift_down(int timeout_ms) {
-	move_lift(0, timeout_ms);
+	const std::uint32_t start = pros::millis();
+	int stalledTime = 0;
+
+	while (pros::millis() - start < timeout_ms) {
+		if (lift.get_position() < 30) break;
+
+		if (pros::millis() - start > 100 && std::abs(lift.get_actual_velocity()) < 5) {
+			stalledTime += 10;
+			if (stalledTime >= 50) break;
+		} else {
+			stalledTime = 0;
+		}
+
+		lift.move(-127);
+		pros::delay(10);
+	}
+
+	lift.brake();
 }
 
 void pid_angular_auton() {
@@ -151,11 +179,14 @@ void only_toggle_auton() {
 	chassis.moveToPoint(0, 8, 900);
 	chassis.waitUntilDone();
 
-	// 3. Lift all the way down.
+	// 3. Lift all the way down while slowly backing up. It only backs up to 2" from
+	// the wall, so it can't hit the wall before the lift is down.
+	chassis.moveToPoint(0, 2, 1300, {.forwards = false, .maxSpeed = 50, .minSpeed = 1});
 	lift_down();
+	chassis.waitUntilDone();
 
-	// 4. Drive backwards into the wall (times out against the wall).
-	chassis.moveToPoint(0, -2, 1300, {.forwards = false});
+	// 4. Lift is down: drive backwards into the wall (times out against the wall).
+	chassis.moveToPoint(0, -2, 800, {.forwards = false});
 	chassis.waitUntilDone();
 
 	// 5. Lift up for half a second
@@ -179,40 +210,32 @@ void sidewall() {
 	chassis.moveToPoint(0, 8, 600);
 	chassis.waitUntilDone();
 
-	// 3. Lift all the way down.
+	// 3. Lift all the way down while slowly backing up. It only backs up to 2" from
+	// the wall, so it can't hit the wall before the lift is down.
+	chassis.moveToPoint(0, 2, 1300, {.forwards = false, .maxSpeed = 50, .minSpeed = 1});
 	lift_down();
+	chassis.waitUntilDone();
 
-	// 4. Drive backwards into the wall (times out against the wall).
-	chassis.moveToPoint(0, -2, 1300, {.forwards = false});
+	// 4. Lift is down: drive backwards into the wall (times out against the wall).
+	chassis.moveToPoint(0, -2, 800, {.forwards = false});
 	chassis.waitUntilDone();
 
 	// 5. Lift up for a moment.
 	lift_up_for(350);
 
-	// 6. Drive forward a bit (end of the toggle part).
+	// 6. Curve from the wall straight to the goal, ending facing left (270)
+	// .lead sets how wide the curve is (lower = tighter/straighter)
+	// minSpeed makes it stop at the goal instead of backing up to correct
 	chassis.setPose(0, 0, 0); // Reset against the wall.
-	chassis.moveToPoint(0, 5, 1000);
-	chassis.waitUntilDone();
-
-	// 7. Drive forward 12 more inches.
-	chassis.moveToPoint(0, 14.5, 1500);
-	chassis.waitUntilDone();
-
-	// 8. Turn 90 degrees to the left.
-	chassis.turnToHeading(270, 1000);
-	chassis.waitUntilDone();
-
-	// 9. Drive to the goal. Slower top speed so it doesn't overshoot, and
-	// minSpeed makes it stop once it reaches the goal instead of backing up to correct.
-	chassis.moveToPoint(-GOAL_DISTANCE, 14.5, 2000, {.maxSpeed = 40, .minSpeed = 1});
+	chassis.moveToPose(-GOAL_DISTANCE, 14.5, 270, 3000, {.lead = 0.5, .maxSpeed = 60, .minSpeed = 1});
 	chassis.waitUntilDone();
 	leftDrive.brake();
 	rightDrive.brake();
 
-	// 10. Lift all the way down.
+	// 7. Lift all the way down.
 	lift_down();
 
-	// 11. Open the claw to drop the preload.
+	// 8. Open the claw to drop the preload.
 	clawPiston.set_value(true);
 	pros::delay(300); // Give the piston time to open before the auton ends.
 }
